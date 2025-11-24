@@ -11,7 +11,7 @@ class CountyRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -22,7 +22,21 @@ class CountyRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'name' => 'required|string|max:255'
+        ];
+    }
+
+    /**
+     * Get custom error messages for validation rules.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'name.required' => 'A megye neve kötelező.',
+            'name.string' => 'A megye neve szöveg kell legyen.',
+            'name.max' => 'A megye neve maximum 255 karakter lehet.'
         ];
     }
 }

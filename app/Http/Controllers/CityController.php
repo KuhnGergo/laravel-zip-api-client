@@ -1,0 +1,293 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\CityRequest;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+
+class CityController extends Controller
+{
+    public function index(Request $request)
+    {
+        $countyId = $request->get('county_id');
+        $letter = $request->get('letter');
+
+        try {
+            // Get all counties for the dropdown
+            $countiesResponse = Http::api()->get('counties');
+            
+            if ($countiesResponse->failed()) {
+                return redirect()
+                    ->route('cities.index')
+                    ->with('error', 'Nem sikerült betölteni a megyéket.');
+            }
+            
+            $counties = $this->getCounties($countiesResponse);
+            $cities = [];
+            $letters = [];
+
+            // If county is selected, get available initial letters
+            if ($countyId) {
+                $lettersResponse = Http::api()->get("cities/letters/{$countyId}");
+                
+                if ($lettersResponse->successful()) {
+                    $lettersData = json_decode($lettersResponse->body(), false);
+                    $letters = $lettersData->data->letters ?? [];
+                }
+            }
+
+            // If both county and letter are selected, get cities
+            if ($countyId && $letter) {
+                $citiesResponse = Http::api()->get("cities", [
+                    'county_id' => $countyId,
+                    'letter' => $letter
+                ]);
+                
+                if ($citiesResponse->successful()) {
+                    $cities = $this->getCities($citiesResponse);
+                }
+            }
+
+            return view('cities.index', [
+                'counties' => $counties,
+                'cities' => $cities,
+                'letters' => $letters,
+                'selectedCountyId' => $countyId,
+                'selectedLetter' => $letter,
+                'isAuthenticated' => $this->isAuthenticated()
+            ]);
+
+        } catch (\Exception $e) {
+            return redirect()
+                ->route('cities.index')
+                ->with('error', "Hiba történt: " . $e->getMessage());
+        }
+    }
+
+    public function show($id)
+    {
+        try {
+            $response = Http::api()->get("/cities/{$id}");
+
+            if ($response->failed()) {
+                $message = $response->json('message') ?? 'A város nem található vagy hiba történt.';
+                return redirect()
+                    ->route('cities.index')
+                    ->with('error', "Hiba: $message");
+            }
+            
+            $city = $this->getCity($response);
+
+            if (!$city) {
+                return redirect()
+                    ->route('cities.index')
+                    ->with('error', "A város adatai nem érhetők el.");
+            }
+
+            return view('cities.show', ['entity' => $city]);
+
+        } catch (\Exception $e) {
+            return redirect()
+                ->route('cities.index')
+                ->with('error', "Nem sikerült betölteni a város adatait: " . $e->getMessage());
+        }
+    }
+
+    public function create()
+    {
+        try {
+            // Get all counties for the dropdown
+            $response = Http::api()->get('counties');
+            
+            if ($response->failed()) {
+                return redirect()
+                    ->route('cities.index')
+                    ->with('error', 'Nem sikerült betölteni a megyéket.');
+            }
+            
+            $counties = $this->getCounties($response);
+
+            return view('cities.create', ['counties' => $counties]);
+
+        } catch (\Exception $e) {
+            return redirect()
+                ->route('cities.index')
+                ->with('error', "Hiba történt: " . $e->getMessage());
+        }
+    }
+
+    public function store(CityRequest $request)
+    {
+        $name = $request->get('name');
+        $countyId = $request->get('county_id');
+        $zipCode = $request->get('zip_code');
+
+        try {
+            $response = Http::api()
+                ->withToken($this->token)
+                ->post('/cities', [
+                    'name' => $name,
+                    'county_id' => $countyId,
+                    'zip_code' => $zipCode
+                ]);
+
+            if ($response->failed()) {
+                $message = $response->json('message') ?? 'Nem sikerült létrehozni a várost.';
+                return redirect()
+                    ->route('cities.index')
+                    ->with('error', "Hiba: $message");
+            }
+
+            return redirect()
+                ->route('cities.index')
+                ->with('success', "{$name} város sikeresen létrehozva!");
+
+        } catch (\Exception $e) {
+            return redirect()
+                ->route('cities.index')
+                ->with('error', "Nem sikerült kommunikálni az API-val: " . $e->getMessage());
+        }
+    }
+
+    public function edit($id)
+    {
+        try {
+            $response = Http::api()->get("/cities/{$id}");
+
+            if ($response->failed()) {
+                $message = $response->json('message') ?? 'A város nem található vagy hiba történt.';
+                return redirect()
+                    ->route('cities.index')
+                    ->with('error', "Hiba: $message");
+            }
+
+            $city = $this->getCity($response);
+
+            if (!$city) {
+                return redirect()
+                    ->route('cities.index')
+                    ->with('error', "A város adatai nem érhetők el.");
+            }
+
+            // Get all counties for the dropdown
+            $countiesResponse = Http::api()->get('counties');
+            
+            if ($countiesResponse->failed()) {
+                return redirect()
+                    ->route('cities.index')
+                    ->with('error', 'Nem sikerült betölteni a megyéket.');
+            }
+            
+            $counties = $this->getCounties($countiesResponse);
+
+            return view('cities.edit', [
+                'entity' => $city,
+                'counties' => $counties
+            ]);
+
+        } catch (\Exception $e) {
+            return redirect()
+                ->route('cities.index')
+                ->with('error', "Nem sikerült betölteni a város szerkesztő nézetét: " . $e->getMessage());
+        }
+    }
+
+    public function update(CityRequest $request, $id)
+    {
+        $name = $request->get('name');
+        $countyId = $request->get('county_id');
+        $zipCode = $request->get('zip_code');
+
+        try {
+            $response = Http::api()
+                ->withToken($this->token)
+                ->put("/cities/{$id}", [
+                    'name' => $name,
+                    'county_id' => $countyId,
+                    'zip_code' => $zipCode
+                ]);
+
+            if ($response->successful()) {
+                return redirect()
+                    ->route('cities.index')
+                    ->with('success', "{$name} város sikeresen frissítve!");
+            }
+
+            $errorMessage = $response->json('message') ?? 'Ismeretlen hiba történt.';
+            return redirect()
+                ->route('cities.index')
+                ->with('error', "Hiba történt: $errorMessage");
+
+        } catch (\Exception $e) {
+            return redirect()
+                ->route('cities.index')
+                ->with('error', "Nem sikerült frissíteni: " . $e->getMessage());
+        }
+    }
+
+    public function destroy($id)
+    {
+        try {
+            $response = Http::api()
+                ->withToken($this->token)
+                ->delete("/cities/{$id}");
+
+            if ($response->failed()) {
+                $message = $response->json('message') ?? 'Nem sikerült törölni a várost.';
+                return redirect()
+                    ->route('cities.index')
+                    ->with('error', "Hiba: $message");
+            }
+
+            return redirect()
+                ->route('cities.index')
+                ->with('success', "Város sikeresen törölve!");
+
+        } catch (\Exception $e) {
+            return redirect()
+                ->route('cities.index')
+                ->with('error', "Nem sikerült kommunikálni az API-val: " . $e->getMessage());
+        }
+    }
+
+    // Helper methods
+    private function getCounties($response)
+    {
+        $responseBody = json_decode($response->body(), false);
+        $data = $responseBody->data ?? null;
+        $results = [];
+
+        if (!empty($data)) {
+            $results = $data->counties ?? [];
+        }
+
+        return $results;
+    }
+
+    private function getCities($response)
+    {
+        $responseBody = json_decode($response->body(), false);
+        $data = $responseBody->data ?? null;
+        $results = [];
+
+        if (!empty($data)) {
+            $results = $data->cities ?? [];
+        }
+
+        return $results;
+    }
+
+    private function getCity($response)
+    {
+        $responseBody = json_decode($response->body(), false);
+        $data = $responseBody->data ?? null;
+        $result = null;
+
+        if (!empty($data)) {
+            $result = $data->city ?? null;
+        }
+
+        return $result;
+    }
+}
