@@ -194,7 +194,7 @@ class CountyController extends Controller
         $results = [];
 
         if (!empty($data)) {
-            $results = $data->counties ?? [];
+            $results = $data ?? [];
         }
 
         return $results;
@@ -207,7 +207,7 @@ class CountyController extends Controller
         $result = [];
 
         if (!empty($data)) {
-            $result = $data->county ?? [];
+            $result = $data ?? [];
         }
 
         return $result;

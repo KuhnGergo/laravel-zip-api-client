@@ -8,18 +8,18 @@
 
         @if($isAuthenticated)
             <div class="toolbar">
-                <a href="{{ route('cities.create') }}" class="btn">
+                <a href="/cities/create" class="btn">
                     <i class="fa fa-plus"></i> Új város
                 </a>
             </div>
         @endif
 
         {{-- Flash üzenetek --}}
-        @include('counties.flash')
+        @include('layouts.flash')
 
         {{-- County Selection --}}
         <div class="filter-section">
-            <form method="get" action="{{ route('cities.index') }}" id="countyForm">
+            <form method="get" action="{{ route('counties.index') }}" id="countyForm">
                 <div class="mb-3">
                     <label for="county_id" class="form-label">Válassz megyét:</label>
                     <select name="county_id" id="county_id" class="form-control" onchange="this.form.submit()">

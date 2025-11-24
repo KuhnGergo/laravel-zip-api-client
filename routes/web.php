@@ -6,7 +6,7 @@ use App\Http\Controllers\CityController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
+    return redirect()->route('counties.index');
 });
 
 Route::get('/dashboard', function () {
@@ -21,6 +21,7 @@ Route::middleware('auth')->group(function () {
 
 // Counties routes - public
 Route::get("/counties", [CountyController::class, "index"])->name('counties.index');
+Route::get("/counties/create", [CountyController::class, "create"]);
 Route::get("/counties/{id}", [CountyController::class, "show"])->name('counties.show');
 
 // Counties routes - authenticated only
@@ -33,6 +34,7 @@ Route::middleware('auth')->group(function () {
 
 // Cities routes - public
 Route::get("/cities", [CityController::class, "index"])->name('cities.index');
+Route::get("/cities/create", [CityController::class, "create"]);
 Route::get("/cities/{id}", [CityController::class, "show"])->name('cities.show');
 
 // Cities routes - authenticated only

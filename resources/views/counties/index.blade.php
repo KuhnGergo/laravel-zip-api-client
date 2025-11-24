@@ -6,15 +6,13 @@
     <div class="container">
         <h1>Megyék</h1>
 
-        @include('layouts.toolbar', [
-            'isAuthenticated' => $isAuthenticated,
-            'routes' => [
-                'create' => route('counties.create'),
-                'csv' => route('counties.export.csv'),
-                'pdf' => route('counties.export.pdf'),
-                'mail' => route('counties.mail'),
-            ]
-        ])
+        @if($isAuthenticated)
+            <div class="toolbar">
+                <a href="/counties/create" class="btn">
+                    <i class="fa fa-plus"></i> Új
+                </a>
+            </div>
+        @endif
         {{-- Kereső form --}}
         @include('layouts.search-form', ['action' => route('counties.index')])
 
