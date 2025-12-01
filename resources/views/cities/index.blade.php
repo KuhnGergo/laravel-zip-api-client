@@ -19,7 +19,7 @@
 
         {{-- County Selection --}}
         <div class="filter-section">
-            <form method="get" action="{{ route('counties.index') }}" id="countyForm">
+            <form method="get" action="{{ route('cities.index') }}" id="countyForm">
                 <div class="mb-3">
                     <label for="county_id" class="form-label">Válassz megyét:</label>
                     <select name="county_id" id="county_id" class="form-control" onchange="this.form.submit()">
@@ -57,8 +57,9 @@
                     <th>#</th>
                     <th>Város neve</th>
                     <th>Irányítószám</th>
-                    <th>Megye</th>
+                    @auth
                     <th>Műveletek</th>
+                    @endauth
                 </tr>
                 </thead>
                 <tbody>
@@ -66,8 +67,8 @@
                     <tr>
                         <td>{{ $city->id }}</td>
                         <td>{{ $city->name }}</td>
-                        <td>{{ $city->zip_code }}</td>
-                        <td>{{ $city->county->name ?? 'N/A' }}</td>
+                        <td>{{ $city->postal_code }}</td>
+                        @auth
                         <td>
                             <div class="action-buttons">
                                 <a href="{{ route('cities.show', $city->id) }}" class="btn btn-info btn-sm">
@@ -90,6 +91,7 @@
                                 @endif
                             </div>
                         </td>
+                        @endauth
                     </tr>
                 @endforeach
                 </tbody>

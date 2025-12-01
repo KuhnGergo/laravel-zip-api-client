@@ -30,7 +30,7 @@ class CountyController extends Controller
 
             $counties = $this->getCounties($response);
 
-            return view('counties.index', ['entities' => $counties, 'isAuthenticated' => $this->isAuthenticated()]);
+            return view('counties.index', ['entities' => $counties, 'isAuthenticated' => $this->isAuthenticated(), 'userName' => session('user_name'), 'email' => session('user_email')]);
 
         } catch (\Exception $e) {
             return redirect()

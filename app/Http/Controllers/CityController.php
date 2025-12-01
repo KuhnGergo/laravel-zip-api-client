@@ -29,20 +29,17 @@ class CityController extends Controller
 
             // If county is selected, get available initial letters
             if ($countyId) {
-                $lettersResponse = Http::api()->get("cities/letters/{$countyId}");
+                $lettersResponse = Http::api()->get("counties/{$countyId}/abc");
                 
                 if ($lettersResponse->successful()) {
                     $lettersData = json_decode($lettersResponse->body(), false);
-                    $letters = $lettersData->data->letters ?? [];
+                    $letters = $lettersData->data ?? [];
                 }
             }
 
             // If both county and letter are selected, get cities
             if ($countyId && $letter) {
-                $citiesResponse = Http::api()->get("cities", [
-                    'county_id' => $countyId,
-                    'letter' => $letter
-                ]);
+                $citiesResponse = Http::api()->get("/counties/{$countyId}/cities/names/{$letter}");
                 
                 if ($citiesResponse->successful()) {
                     $cities = $this->getCities($citiesResponse);
@@ -254,25 +251,24 @@ class CityController extends Controller
     // Helper methods
     private function getCounties($response)
     {
-        $responseBody = json_decode($response->body(), false);
+        $responseBody = json_decode($response->body(), false); // objektumként dekódoljuk
         $data = $responseBody->data ?? null;
         $results = [];
 
         if (!empty($data)) {
-            $results = $data->counties ?? [];
+            $results = $data ?? [];
         }
 
         return $results;
     }
-
     private function getCities($response)
     {
         $responseBody = json_decode($response->body(), false);
-        $data = $responseBody->data ?? null;
+        $data = $responseBody->cities ?? null;
         $results = [];
 
         if (!empty($data)) {
-            $results = $data->cities ?? [];
+            $results = $data ?? [];
         }
 
         return $results;
