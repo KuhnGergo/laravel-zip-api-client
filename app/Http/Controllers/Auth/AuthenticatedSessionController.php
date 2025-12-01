@@ -36,19 +36,17 @@ class AuthenticatedSessionController extends Controller
         if ($response->successful()) {
             $responseBody = json_decode($response->body());
             
-            // Debug: Log the API response structure
-            \Log::info('API Login Response:', ['body' => $responseBody]);
             
             // Check if we have user data in the response
-            if (empty($responseBody->data) && empty($responseBody->user)) {
+            if (empty($responseBody->user)) {
                 return back()->withErrors([
                     'email' => $responseBody->message ?? 'Nincs felhasználói adat a válaszban.',
                 ])->withInput($request->only('email'));
             }
 
             // Handle both possible response structures (data or user)
-            $userData = $responseBody->data ?? $responseBody->user;
-            
+            $userData = $responseBody->user;
+
             // Store the API token and user data in the session
             // This token is used for subsequent API calls
             session([
@@ -56,19 +54,14 @@ class AuthenticatedSessionController extends Controller
                 'user_name' => $userData->name ?? null,
                 'user_email' => $userData->email ?? null,
             ]);
+            
 
             return redirect()->intended('/');
 
         }
-        
-        // Log failed response for debugging
-        \Log::error('API Login Failed:', [
-            'status' => $response->status(),
-            'body' => $response->body()
-        ]);
-        
+    
         return back()->withErrors([
-            'email' => 'Hibás bejelentkezési adatok vagy az API nem elérhető.',
+            'email' => 'Hibás bejelentkezési adatok.',
         ])->withInput($request->only('email'));
     }
 

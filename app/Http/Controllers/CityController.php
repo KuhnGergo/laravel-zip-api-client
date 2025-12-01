@@ -52,7 +52,9 @@ class CityController extends Controller
                 'letters' => $letters,
                 'selectedCountyId' => $countyId,
                 'selectedLetter' => $letter,
-                'isAuthenticated' => $this->isAuthenticated()
+                'isAuthenticated' => $this->isAuthenticated(),
+                'userName' => session('user_name'),
+                'email' => session('user_email')
             ]);
 
         } catch (\Exception $e) {

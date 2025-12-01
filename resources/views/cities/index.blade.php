@@ -57,9 +57,7 @@
                     <th>#</th>
                     <th>Város neve</th>
                     <th>Irányítószám</th>
-                    @auth
                     <th>Műveletek</th>
-                    @endauth
                 </tr>
                 </thead>
                 <tbody>
@@ -68,30 +66,28 @@
                         <td>{{ $city->id }}</td>
                         <td>{{ $city->name }}</td>
                         <td>{{ $city->postal_code }}</td>
-                        @auth
                         <td>
                             <div class="action-buttons">
-                                <a href="{{ route('cities.show', $city->id) }}" class="btn btn-info btn-sm">
-                                    <i class="fa fa-eye"></i>
+                                <a href="{{ route('cities.show', $city->id) }}" class="btn btn-info" title="Megtekintés">
+                                    🔍 Megtekintés
                                 </a>
                                 @if($isAuthenticated)
-                                    <a href="{{ route('cities.edit', $city->id) }}" class="btn btn-primary btn-sm">
-                                        <i class="fa fa-edit"></i>
+                                    <a href="{{ route('cities.edit', $city->id) }}" class="btn btn-primary" title="Szerkesztés">
+                                        ✏️ Szerkesztés
                                     </a>
 
                                     {{-- Törlés form --}}
                                     <form action="{{ route('cities.destroy', $city->id) }}" method="POST" class="inline-form">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-danger btn-sm" 
-                                                onclick="return confirm('Biztosan törölni szeretnéd ezt a várost?')">
-                                            <i class="fa fa-trash red"></i>
+                                        <button type="submit" class="btn btn-danger" 
+                                                onclick="return confirm('Biztosan törölni szeretnéd ezt a várost?')" title="Törlés">
+                                            🗑️ Törlés
                                         </button>
                                     </form>
                                 @endif
                             </div>
                         </td>
-                        @endauth
                     </tr>
                 @endforeach
                 </tbody>
@@ -150,11 +146,14 @@
 
         .action-buttons {
             display: flex;
-            gap: 5px;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
         }
 
         .inline-form {
-            display: inline;
+            display: inline-block;
+            margin: 0;
         }
 
         .toolbar {
@@ -162,10 +161,53 @@
         }
 
         .btn {
-            padding: 8px 16px;
-            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 16px;
+            border-radius: 6px;
             text-decoration: none;
-            display: inline-block;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .btn-info {
+            background-color: #17a2b8;
+            color: white;
+        }
+
+        .btn-info:hover {
+            background-color: #138496;
+            color: white;
+        }
+
+        .btn-primary {
+            background-color: #007bff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #0056b3;
+            color: white;
+        }
+
+        .btn-danger {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #c82333;
+            color: white;
         }
     </style>
 @endsection
