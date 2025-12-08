@@ -16,7 +16,7 @@
     </head>
     <body class="font-sans antialiased">
         @include('layouts.navigation')
-        <div class="center">
+        <div class="center p-5">
             <main>
                 @yield('content')
             </main>

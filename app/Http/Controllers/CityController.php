@@ -34,6 +34,12 @@ class CityController extends Controller
                 if ($lettersResponse->successful()) {
                     $lettersData = json_decode($lettersResponse->body(), false);
                     $letters = $lettersData->data ?? [];
+                    
+                    // Check if selected letter exists in available letters
+                    if ($letter && !in_array($letter, $letters)) {
+                        // Letter no longer available, reset it
+                        $letter = null;
+                    }
                 }
             }
 
@@ -118,6 +124,10 @@ class CityController extends Controller
 
     public function store(CityRequest $request)
     {
+        if (!$this->isAuthenticated()) {
+            return redirect()->route('login')->with('error', 'Csak bejelentkezett felhasználók hozhatnak létre várost.');
+        }
+
         $name = $request->get('name');
         $countyId = $request->get('county_id');
         $zipCode = $request->get('zip_code');
@@ -128,7 +138,7 @@ class CityController extends Controller
                 ->post('/cities', [
                     'name' => $name,
                     'county_id' => $countyId,
-                    'zip_code' => $zipCode
+                    'postal_code' => $zipCode
                 ]);
 
             if ($response->failed()) {
@@ -138,8 +148,11 @@ class CityController extends Controller
                     ->with('error', "Hiba: $message");
             }
 
+            // Get first letter of the city name
+            $letter = mb_substr($name, 0, 1);
+            
             return redirect()
-                ->route('cities.index')
+                ->route('cities.index', ['county_id' => $countyId, 'letter' => $letter])
                 ->with('success', "{$name} város sikeresen létrehozva!");
 
         } catch (\Exception $e) {
@@ -194,22 +207,36 @@ class CityController extends Controller
 
     public function update(CityRequest $request, $id)
     {
+        if (!$this->isAuthenticated()) {
+            return redirect()->route('login')->with('error', 'Csak bejelentkezett felhasználók módosíthatnak várost.');
+        }
+
         $name = $request->get('name');
         $countyId = $request->get('county_id');
         $zipCode = $request->get('zip_code');
+        $letter = $request->get('letter');
 
         try {
             $response = Http::api()
                 ->withToken($this->token)
-                ->put("/cities/{$id}", [
+                ->patch("/cities/{$id}", [
                     'name' => $name,
                     'county_id' => $countyId,
-                    'zip_code' => $zipCode
+                    'postal_code' => $zipCode
                 ]);
 
             if ($response->successful()) {
+                // Preserve filter state
+                $redirectParams = [];
+                if ($countyId) {
+                    $redirectParams['county_id'] = $countyId;
+                }
+                if ($letter) {
+                    $redirectParams['letter'] = $letter;
+                }
+                
                 return redirect()
-                    ->route('cities.index')
+                    ->route('cities.index', $redirectParams)
                     ->with('success', "{$name} város sikeresen frissítve!");
             }
 
@@ -225,9 +252,17 @@ class CityController extends Controller
         }
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
+        if (!$this->isAuthenticated()) {
+            return redirect()->route('login')->with('error', 'Csak bejelentkezett felhasználók törölhetnek várost.');
+        }
+
         try {
+            // Get county_id and letter from request to preserve filter state
+            $countyId = $request->get('county_id');
+            $letter = $request->get('letter');
+
             $response = Http::api()
                 ->withToken($this->token)
                 ->delete("/cities/{$id}");
@@ -239,8 +274,17 @@ class CityController extends Controller
                     ->with('error', "Hiba: $message");
             }
 
+            // Preserve filter state
+            $redirectParams = [];
+            if ($countyId) {
+                $redirectParams['county_id'] = $countyId;
+            }
+            if ($letter) {
+                $redirectParams['letter'] = $letter;
+            }
+
             return redirect()
-                ->route('cities.index')
+                ->route('cities.index', $redirectParams)
                 ->with('success', "Város sikeresen törölve!");
 
         } catch (\Exception $e) {
@@ -287,5 +331,9 @@ class CityController extends Controller
         }
 
         return $result;
+    }
+
+    private function appendWithAuth($data) {
+        return array_merge($data, ['isAuthenticated' => $this->isAuthenticated(), 'userName' => session('user_name'), 'email' => session('user_email')]);
     }
 }
