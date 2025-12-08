@@ -30,7 +30,7 @@ class CountyController extends Controller
 
             $counties = $this->getCounties($response);
 
-            return view('counties.index', ['entities' => $counties, 'isAuthenticated' => $this->isAuthenticated()]);
+            return view('counties.index', $this->appendWithAuth([ 'entities' => $counties ]));
 
         } catch (\Exception $e) {
             return redirect()
@@ -58,7 +58,7 @@ class CountyController extends Controller
                     ->with('error', "A megye adatai nem érhetők el.");
             }
 
-            return view('counties.show', ['entity' => $county]);
+            return view('counties.show', $this->appendWithAuth(['entity' => $county]));
 
         } catch (\Exception $e) {
             return redirect()
@@ -75,6 +75,10 @@ class CountyController extends Controller
 
     public function store(CountyRequest $request)
     {
+        if (!$this->isAuthenticated()) {
+            return redirect()->route('login')->with('error', 'Csak bejelentkezett felhasználók hozhatnak létre megyét.');
+        }
+
         $name = $request->get('name');
 
         try {
@@ -134,36 +138,68 @@ class CountyController extends Controller
 
     public function update(CountyRequest $request, $id)
     {
+        if (!$this->isAuthenticated()) {
+            return redirect()->route('login')->with('error', 'Csak bejelentkezett felhasználók módosíthatnak megyét.');
+        }
+
         $name = $request->get('name');
 
         try {
             $response = Http::api()
                 ->withToken($this->token)
-                ->put("/counties/$id", ['name' => $name]);
+                ->patch("/counties/$id", ['name' => $name]);
 
             if ($response->successful()) {
                 return redirect()
-                    ->route('counties.index')
+                    ->route('counties.index', $this->appendWithAuth([]))
                     ->with('success', "$name megye sikeresen frissítve!");
             }
 
             // Ha nem sikeres, de nem dobott kivételt (pl. 422)
             $errorMessage = $response->json('message') ?? 'Ismeretlen hiba történt.';
             return redirect()
-                ->route('counties.index')
+                ->route('counties.index', $this->appendWithAuth([]))
                 ->with('error', "Hiba történt: $errorMessage");
 
         } catch (\Exception $e) {
             // Hálózati vagy egyéb kivétel
             return redirect()
-                ->route('counties.index')
+                ->route('counties.index', $this->appendWithAuth([]))
                 ->with('error', "Nem sikerült frissíteni: " . $e->getMessage());
         }
     }
 
     public function destroy($id)
     {
+        if (!$this->isAuthenticated()) {
+            return redirect()->route('login')->with('error', 'Csak bejelentkezett felhasználók törölhetnek megyét.');
+        }
+
         try {
+            // Check for dependent cities first
+            $citiesResponse = Http::api()->get("/counties/{$id}/cities");
+            
+            if ($citiesResponse->successful()) {
+                $citiesData = json_decode($citiesResponse->body(), false);
+                $cities = $citiesData->cities ?? [];
+                
+                if (!empty($cities)) {
+                    // Get first few city names
+                    $cityNames = array_slice(array_map(function($city) {
+                        return $city->name;
+                    }, $cities), 0, 5);
+                    
+                    $cityList = implode(', ', $cityNames);
+                    if (count($cities) > 5) {
+                        $cityList .= ' és még ' . (count($cities) - 5) . ' további';
+                    }
+                    
+                    return redirect()
+                        ->route('counties.index')
+                        ->with('error', "Nem lehet törölni ezt a megyét, mert a következő városok függnek tőle: {$cityList}");
+                }
+            }
+
             $response = Http::api()
                 ->withToken($this->token)
                 ->delete("/counties/$id", ['id' => $id]);
@@ -194,7 +230,7 @@ class CountyController extends Controller
         $results = [];
 
         if (!empty($data)) {
-            $results = $data->counties ?? [];
+            $results = $data ?? [];
         }
 
         return $results;
@@ -203,13 +239,17 @@ class CountyController extends Controller
     private function getCounty($response)
     {
         $responseBody = json_decode($response->body(), false); // objektumként dekódoljuk
-        $data = $responseBody->data ?? null;
+        $data = $responseBody->county ?? null;
         $result = [];
 
         if (!empty($data)) {
-            $result = $data->county ?? [];
+            $result = $data ?? [];
         }
 
         return $result;
+    }
+
+    private function appendWithAuth($data) {
+        return array_merge($data, ['isAuthenticated' => $this->isAuthenticated(), 'userName' => session('user_name'), 'email' => session('user_email')]);
     }
 }
