@@ -13,6 +13,7 @@
                     <x-nav-link :href="route('cities.index')" :active="request()->routeIs('cities.*')">
                         {{ __('Cities') }}
                     </x-nav-link>
+                    
                 </div>
             </div>
 
