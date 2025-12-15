@@ -4,6 +4,14 @@
 
 @section('content')
     <div class="container">
+        @include('layouts.toolbar', [
+            'routes' => [
+                'csv' => route('counties.export.csv'),
+                'pdf' => route('counties.export.pdf'),
+                'mail' => route('mail.counties'),
+            ],
+        ])
+
         <h1>Megyék</h1>
 
         @if($isAuthenticated)
