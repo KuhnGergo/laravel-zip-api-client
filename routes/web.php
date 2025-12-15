@@ -38,8 +38,8 @@ Route::post('/cities', [CityController::class, 'store'])->name('cities.store');
 Route::put("/cities/{id}", [CityController::class, "update"])->name('cities.update');
 Route::delete("/cities/{id}", [CityController::class, "destroy"])->name('cities.destroy');
 
-Route::get('/makers/export/pdf', [MakerController::class, 'exportPdf'])->name('makers.export.pdf');
-Route::get('/makers/export/csv', [MakerController::class, 'exportCsv'])->name('makers.export.csv');
-Route::get('/makers/mail', [MakerController::class, 'sendMail'])->name('makers.mail');
+Route::get('/counties/export/pdf', [CountyController::class, 'exportPdf'])->name('counties.export.pdf');
+Route::get('/counties/export/csv', [CountyController::class, 'exportCsv'])->name('counties.export.csv'); 
+Route::get('/counties/mail', [CountyController::class, 'sendMail'])->name('mail.counties');
 
 require __DIR__.'/auth.php';

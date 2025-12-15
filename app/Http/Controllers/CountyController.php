@@ -252,4 +252,57 @@ class CountyController extends Controller
     private function appendWithAuth($data) {
         return array_merge($data, ['isAuthenticated' => $this->isAuthenticated(), 'userName' => session('user_name'), 'email' => session('user_email')]);
     }
+
+    public function exportPdf(Request $request)
+    {
+        $response = Http::api()->get('/counties');
+        $counties = $this->getCounties($response);
+        $pdf = Pdf::loadView('pdf.counties', ['entities' => $counties]);
+
+        return $pdf->download('counties.pdf');
+    }
+
+    public function exportCsv(Request $request)
+    {
+        $needle = $request->get('needle');
+
+        try {
+            $url = $needle ? "counties?needle=" . urlencode($needle) : "counties";
+
+            $response = Http::api()->get($url);
+
+            if ($response->failed()) {
+                $message = $response->json('message') ?? 'Ismeretlen hiba történt.';
+                return redirect()
+                    ->route('counties.index')
+                    ->with('error', "Hiba történt a lekérdezés során: $message");
+            }
+			
+            $counties = $this->getCounties($response);
+
+            $csv = "ID,Név\n";
+            foreach ($counties as $county) {
+                $csv .= "{$county->id},{$county->name}\n";
+            }
+
+            return response($csv)
+                ->header('Content-Type', 'text/csv')
+                ->header('Content-Disposition', 'attachment; filename="counties.csv"');
+
+        } catch (\Exception $e) {
+            return redirect()
+                ->route('counties.index')
+                ->with('error', "Nem sikerült betölteni a megyéket: " . $e->getMessage());
+        }
+    }
+
+    public function sendMail()
+    {
+        $response = Http::api()->get('/counties');
+        $counties = $this->getCounties($response);
+
+        Mail::to('admin@example.com')->send(new CountiesMail($counties));
+		
+        return redirect()->route('counties.index')->with('success', 'Email elküldve!');
+    }
 }

@@ -9,16 +9,19 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class MakersMail extends Mailable
+class CountiesMail extends Mailable
 {
     use Queueable, SerializesModels;
 
+    
+    private $counties;
+    
     /**
      * Create a new message instance.
      */
-    public function __construct()
+    public function __construct($counties)
     {
-        //
+        $this->counties = $counties;
     }
 
     /**
@@ -27,7 +30,7 @@ class MakersMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Makers Mail',
+            subject: 'Counties Mail',
         );
     }
 
@@ -37,7 +40,8 @@ class MakersMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'view.name',
+            view: 'mail.counties',
+            with: ['entities' => $this->counties]
         );
     }
 
