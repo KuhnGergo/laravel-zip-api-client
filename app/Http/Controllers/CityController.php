@@ -7,7 +7,9 @@ use App\Mail\CitiesMail;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Mail;
+use App\Mail\CitiesMail;
 
 class CityController extends Controller
 {
@@ -355,14 +357,11 @@ class CityController extends Controller
                 $citiesData = json_decode($response->body(), false);
                 $cities = $citiesData->cities ?? [];
             } else {
-                $response = Http::api()->get('cities');
-                if ($response->failed()) {
-                    $message = $response->json('message') ?? 'Ismeretlen hiba történt.';
-                    return redirect()
-                        ->route('cities.index', ['county_id' => $countyId, 'letter' => $letter])
-                        ->with('error', "Hiba történt a lekérdezés során: $message");
-                }
-                $cities = $this->getCitiesAll($response);
+                
+                return redirect()
+                    ->route('cities.index', ['county_id' => $countyId, 'letter' => $letter])
+                    ->with('error', "PDF export csak megyei szűrés mellett lehetséges, próbáld meg CSV-ben exportálni!");
+                
             }
 
             $pdf = Pdf::loadView('pdf.cities', ['entities' => $cities]);
@@ -399,9 +398,9 @@ class CityController extends Controller
                 $cities = $this->getCitiesAll($response);
             }
 
-            $csv = "ID,Város Név,Megye ID\n";
+            $csv = "ID,Város,Irányítószám,Megye ID\n";
             foreach ($cities as $city) {
-                $csv .= "{$city->id},{$city->name},{$city->county_id}\n";
+                $csv .= "{$city->id},{$city->name},{$city->postal_code},{$city->county_id}\n";
             }
 
             return response($csv)

@@ -1,12 +1,6 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>CarLog</title>
-</head>
+@extends('pdf')
 
-<body>
-<p>Tisztelt Címzett</p>
-<p>Tájékoztatjuk, hogy nyilvántartásunkban az alábbi városok szerepelnek:</p>
+@section('content')
 <br>
 <table class="center">
     <thead>
@@ -15,8 +9,9 @@
     </tr>
     <tr>
         <th>#</th>
-        <th class="search-field">{{ __('Város Név') }}</th>
-        <th class="search-field">{{ __('Megye ID') }}</th>
+        <th class="search-field">{{ __('Név') }}</th>
+        <th class="search-field">{{ __('Irányítószám') }}</th>
+        <th class="search-field">{{ __('Megye') }}</th>
     </tr>
     </thead>
     <tbody>
@@ -28,15 +23,10 @@
                 @endif
                 <td> {{$entity->id}}</td>
                 <td>{{$entity->name}}</td>
+                <td>{{$entity->postal_code}}</td>
                 <td>{{$entity->county_id}}</td>
             </tr>
-            @endforeach
+        @endforeach
     </tbody>
 </table>
-<p>Üdvözlettel,<br>
-    Nyilvántartó<br>
-    tel: +36......<br>
-    email: info@nyilvantarto.hu<br>
-</p>
-</body>
-</html>
+@endsection

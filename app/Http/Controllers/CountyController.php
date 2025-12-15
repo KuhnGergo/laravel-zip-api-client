@@ -253,7 +253,7 @@ class CountyController extends Controller
         return array_merge($data, ['isAuthenticated' => $this->isAuthenticated(), 'userName' => session('user_name'), 'email' => session('user_email')]);
     }
 
-    public function exportPdf(Request $request)
+        public function exportPdf(Request $request)
     {
         $response = Http::api()->get('/counties');
         $counties = $this->getCounties($response);
