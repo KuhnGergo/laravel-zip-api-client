@@ -11,7 +11,7 @@ use Illuminate\Queue\SerializesModels;
 
 class CountiesMail extends Mailable
 {
-    use Queueable, SerializesModels;
+    use Queueable;
 
     
     private $counties;
@@ -41,7 +41,7 @@ class CountiesMail extends Mailable
     {
         return new Content(
             view: 'mail.counties',
-            with: ['entities' => $this->counties]
+            with: ['entities' => $this->counties],
         );
     }
 

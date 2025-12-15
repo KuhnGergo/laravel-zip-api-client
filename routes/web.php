@@ -42,4 +42,8 @@ Route::get('/counties/export/pdf', [CountyController::class, 'exportPdf'])->name
 Route::get('/counties/export/csv', [CountyController::class, 'exportCsv'])->name('counties.export.csv'); 
 Route::get('/counties/mail', [CountyController::class, 'sendMail'])->name('mail.counties');
 
+Route::get('/cities/export/pdf', [CityController::class, 'exportPdf'])->name('cities.export.pdf');
+Route::get('/cities/export/csv', [CityController::class, 'exportCsv'])->name('cities.export.csv'); 
+Route::get('/cities/mail', [CityController::class, 'sendMail'])->name('mail.cities');
+
 require __DIR__.'/auth.php';

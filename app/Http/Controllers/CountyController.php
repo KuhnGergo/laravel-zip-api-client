@@ -296,9 +296,22 @@ class CountyController extends Controller
         }
     }
 
-    public function sendMail()
+    public function sendMail(Request $request)
     {
-        $response = Http::api()->get('/counties');
+
+        $needle = $request->get('needle');
+
+        $url = $needle ? "counties?needle=" . urlencode($needle) : "counties";
+
+        $response = Http::api()->get($url);
+
+        if ($response->failed()) {
+            $message = $response->json('message') ?? 'Ismeretlen hiba történt.';
+            return redirect()
+                ->route('counties.index')
+                ->with('error', "Hiba történt a lekérdezés során: $message");
+        }
+
         $counties = $this->getCounties($response);
 
         Mail::to('admin@example.com')->send(new CountiesMail($counties));
