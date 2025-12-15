@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CityRequest;
+use App\Mail\CitiesMail;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 
 class CityController extends Controller
 {
@@ -335,5 +338,123 @@ class CityController extends Controller
 
     private function appendWithAuth($data) {
         return array_merge($data, ['isAuthenticated' => $this->isAuthenticated(), 'userName' => session('user_name'), 'email' => session('user_email')]);
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $countyId = $request->get('county_id');
+        $letter = $request->get('letter');
+
+        try {
+            if ($countyId && $letter) {
+                $response = Http::api()->get("/counties/{$countyId}/cities/names/{$letter}");
+                $cities = $this->getCities($response);
+            } else if ($countyId) {
+                // Get all cities for the county
+                $response = Http::api()->get("/counties/{$countyId}/cities");
+                $citiesData = json_decode($response->body(), false);
+                $cities = $citiesData->cities ?? [];
+            } else {
+                $response = Http::api()->get('cities');
+                if ($response->failed()) {
+                    $message = $response->json('message') ?? 'Ismeretlen hiba történt.';
+                    return redirect()
+                        ->route('cities.index', ['county_id' => $countyId, 'letter' => $letter])
+                        ->with('error', "Hiba történt a lekérdezés során: $message");
+                }
+                $cities = $this->getCitiesAll($response);
+            }
+
+            $pdf = Pdf::loadView('pdf.cities', ['entities' => $cities]);
+            return $pdf->download('cities.pdf');
+        } catch (\Exception $e) {
+            return redirect()
+                ->route('cities.index')
+                ->with('error', "Nem sikerült generálni a PDF-et: " . $e->getMessage());
+        }
+    }
+
+    public function exportCsv(Request $request)
+    {
+        $countyId = $request->get('county_id');
+        $letter = $request->get('letter');
+
+        try {
+            if ($countyId && $letter) {
+                $response = Http::api()->get("/counties/{$countyId}/cities/names/{$letter}");
+                $cities = $this->getCities($response);
+            } else if ($countyId) {
+                // Get all cities for the county
+                $response = Http::api()->get("/counties/{$countyId}/cities");
+                $citiesData = json_decode($response->body(), false);
+                $cities = $citiesData->cities ?? [];
+            } else {
+                $response = Http::api()->get('cities');
+                if ($response->failed()) {
+                    $message = $response->json('message') ?? 'Ismeretlen hiba történt.';
+                    return redirect()
+                        ->route('cities.index')
+                        ->with('error', "Hiba történt a lekérdezés során: $message");
+                }
+                $cities = $this->getCitiesAll($response);
+            }
+
+            $csv = "ID,Város Név,Megye ID\n";
+            foreach ($cities as $city) {
+                $csv .= "{$city->id},{$city->name},{$city->county_id}\n";
+            }
+
+            return response($csv)
+                ->header('Content-Type', 'text/csv')
+                ->header('Content-Disposition', 'attachment; filename="cities.csv"');
+
+        } catch (\Exception $e) {
+            return redirect()
+                ->route('cities.index')
+                ->with('error', "Nem sikerült betölteni a városokat: " . $e->getMessage());
+        }
+    }
+
+    public function sendMail(Request $request)
+    {
+        $countyId = $request->get('county_id');
+        $letter = $request->get('letter');
+
+        try {
+            if ($countyId && $letter) {
+                $response = Http::api()->get("/counties/{$countyId}/cities/names/{$letter}");
+                $cities = $this->getCities($response);
+            } else if ($countyId) {
+                // Get all cities for the county
+                $response = Http::api()->get("/counties/{$countyId}/cities");
+                $citiesData = json_decode($response->body(), false);
+                $cities = $citiesData->cities ?? [];
+            } else {
+                $response = Http::api()->get('/cities');
+                $cities = $this->getCitiesAll($response);
+            }
+
+            $mailable = new CitiesMail($cities, $countyId, $letter);
+            Mail::to('admin@example.com')->send($mailable);
+
+            return redirect()->route('cities.index', ['county_id' => $countyId, 'letter' => $letter])->with('success', 'Email elküldve!');
+        } catch (\Exception $e) {
+            return redirect()
+                ->route('cities.index')
+                ->with('error', "Nem sikerült elküldeni az emailt: " . $e->getMessage());
+        }
+    }
+
+    private function getCitiesAll($response)
+    {
+        $responseBody = json_decode($response->body(), false);
+        $data = $responseBody->data ?? null;
+        $results = [];
+
+        if (!empty($data)) {
+            $results = $data ?? [];
+        }
+
+        return $results;
     }
 }

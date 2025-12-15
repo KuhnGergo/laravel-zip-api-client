@@ -3,6 +3,7 @@
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\CountyController;
 use App\Http\Controllers\CityController;
+use App\Http\Controllers\MakerController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -37,8 +38,12 @@ Route::post('/cities', [CityController::class, 'store'])->name('cities.store');
 Route::put("/cities/{id}", [CityController::class, "update"])->name('cities.update');
 Route::delete("/cities/{id}", [CityController::class, "destroy"])->name('cities.destroy');
 
-// Route::get('/counties/export/csv', [CountyController::class, 'exportCsv'])->name('counties.export.csv');
-// Route::get('/counties/export/pdf', [CountyController::class, 'exportPdf'])->name('counties.export.pdf');
-// Route::get('/counties/mail', [CountyController::class, 'sendMail'])->name('counties.mail');
+Route::get('/counties/export/pdf', [CountyController::class, 'exportPdf'])->name('counties.export.pdf');
+Route::get('/counties/export/csv', [CountyController::class, 'exportCsv'])->name('counties.export.csv'); 
+Route::get('/counties/mail', [CountyController::class, 'sendMail'])->name('mail.counties');
+
+Route::get('/cities/export/pdf', [CityController::class, 'exportPdf'])->name('cities.export.pdf');
+Route::get('/cities/export/csv', [CityController::class, 'exportCsv'])->name('cities.export.csv'); 
+Route::get('/cities/mail', [CityController::class, 'sendMail'])->name('mail.cities');
 
 require __DIR__.'/auth.php';
